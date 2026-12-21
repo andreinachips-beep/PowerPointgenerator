@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Generatore di presentazioni</title>
+<meta name="claude:search" content="Generatore di presentazioni PowerPoint con Claude: descrivi l’argomento, scegli stile e numero di slide, aggiungi foto che vengono assegnate alle slide più adatte, guarda l’anteprima e scarica un PDF modificabile in Canva.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f5f2;--card:#fff;--tx:#1d1d1f;--mu:#6b6b70;--bd:#dcdad4;--ac:#5b4bdb;--acx:#fff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17171a;--card:#222226;--tx:#f0f0f2;--mu:#a0a0a8;--bd:#38383e;--ac:#8b7dff;--acx:#10101a}}
+:root[data-theme="dark"]{--bg:#17171a;--card:#222226;--tx:#f0f0f2;--mu:#a0a0a8;--bd:#38383e;--ac:#8b7dff;--acx:#10101a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:1.6rem;margin:.2em 0}p.s{color:var(--mu);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:16px}
+label.l{display:block;font-weight:600;margin:0 0 8px}
+textarea{width:100%;min-height:110px;border:1px solid var(--bd);border-radius:10px;padding:10px;background:var(--bg);color:var(--tx);font:inherit;resize:vertical}
+.styles{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.st{border:2px solid var(--bd);border-radius:10px;padding:0;background:none;cursor:pointer;overflow:hidden;color:var(--tx);font:inherit;font-size:.85rem}
+.st canvas{display:block;width:100%}.st span{display:block;padding:5px}
+.st.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+input[type=range]{flex:1;min-width:160px;accent-color:var(--ac)}
+button.b{background:var(--ac);color:var(--acx);border:0;border-radius:10px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer}
+button.b.g{background:none;color:var(--tx);border:1px solid var(--bd)}button.b:disabled{opacity:.5;cursor:wait}
+.th{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.th div{position:relative}.th img{width:72px;height:72px;object-fit:cover;border-radius:8px;display:block}
+.th button{position:absolute;top:-6px;right:-6px;border:0;border-radius:50%;width:22px;height:22px;background:#d33;color:#fff;cursor:pointer}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+#grid canvas{width:100%;border-radius:8px;border:1px solid var(--bd);display:block;cursor:pointer}
+#msg{color:var(--mu);margin:8px 0}.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>🎞️ Generatore di presentazioni</h1>
+<p class="s">Descrivi l’argomento: Claude scrive le slide, tu scegli stile, foto e scarichi il PDF.</p>
+
+<div class="card"><label class="l" for="desc">Di cosa deve parlare la presentazione?</label>
+<textarea id="desc" placeholder="Es. Presentazione per il lancio della mia app di ricette: problema, soluzione, funzioni, prezzi, contatti…"></textarea></div>
+
+<div class="card"><label class="l">Stile</label><div class="styles" id="styles"></div></div>
+
+<div class="card"><div class="row"><label class="l" style="margin:0">Numero di slide: <b id="nv">6</b></label>
+<input type="range" id="n" min="3" max="15" value="6"></div></div>
+
+<div class="card"><div class="row"><label class="l" for="purpose" style="margin:0">Per cosa ti serve?</label><select id="purpose" style="padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit"><option value="esame">📚 Esame / interrogazione</option><option value="lavoro">💼 Presentazione di lavoro</option><option value="lezione">🧑‍🏫 Lezione / spiegazione</option><option value="pitch">🚀 Pitch / vendita</option><option value="evento">🎉 Evento / personale</option></select></div></div>
+
+<div class="card"><div class="row"><label class="l" for="len" style="margin:0">Lunghezza del testo per slide</label><select id="len" style="padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit"><option value="corto">Corto (2-3 punti brevi)</option><option value="medio" selected>Medio (3-4 punti)</option><option value="alto">Alto (4 punti dettagliati)</option></select></div></div>
+
+<div class="card"><label class="l">Foto (facoltative)</label>
+<p class="s" style="margin:0 0 8px">Claude guarda le foto e le mette nelle slide dove stanno meglio.</p>
+<input type="file" id="f" accept="image/*" multiple><div class="th" id="th"></div></div>
+
+<div class="card"><label><input type="checkbox" id="art" checked> 🎨 Illustrazioni automatiche (Claude disegna un’immagine per le slide senza foto)</label></div>
+<div class="row"><button class="b" id="go">✨ Genera presentazione</button>
+<button class="b g hide" id="pdf">⬇️ Scarica PDF</button></div>
+<div id="msg"></div>
+<div class="card hide" id="pv"><label class="l">Anteprima</label><div id="grid"></div>
+<p class="s" style="margin:12px 0 0">Il PDF si apre e si modifica in Canva (Crea un design → Importa file) e in altri editor.</p></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const W=1280,H=720;
+const THEMES=[
+{n:"Moderno",bg:["#4f46e5","#7c3aed"],fg:"#fff",ac:"#fbbf24",f:"Helvetica, Arial, sans-serif",d:"circle"},
+{n:"Elegante",bg:["#faf6ef"],fg:"#2b2118",ac:"#a8742f",f:"Georgia, 'Times New Roman', serif",d:"lines"},
+{n:"Neon",bg:["#0b0b1a","#1a0b33"],fg:"#f4f4ff",ac:"#22f0c8",f:"Helvetica, Arial, sans-serif",d:"bar"},
+{n:"Minimal",bg:["#ffffff"],fg:"#111",ac:"#111",f:"Helvetica, Arial, sans-serif",d:"none"},
+{n:"Natura",bg:["#e9f3e4","#cfe6c8"],fg:"#1f3a24",ac:"#3d8b4f",f:"Georgia, serif",d:"circle"},
+{n:"Business",bg:["#0f2a47"],fg:"#fff",ac:"#4cc3ff",f:"Verdana, Geneva, sans-serif",d:"bar"},
+{n:"Pastello",bg:["#ffe8ef","#e8e4ff"],fg:"#3a2d4a",ac:"#ff6fa0",f:"'Trebuchet MS', sans-serif",d:"circle"},
+{n:"Retro",bg:["#f2e2b8"],fg:"#3b2a1a",ac:"#d9482b",f:"'Courier New', monospace",d:"lines"},
+{n:"Tramonto",bg:["#ff7e5f","#feb47b"],fg:"#2a1208",ac:"#fff",f:"Helvetica, Arial, sans-serif",d:"circle"},
+{n:"Notte",bg:["#111827"],fg:"#e5e7eb",ac:"#f472b6",f:"Georgia, serif",d:"lines"},
+{n:"Oceano",bg:["#0077b6","#00b4d8"],fg:"#fff",ac:"#ffd166",f:"Helvetica, Arial, sans-serif",d:"circle"},
+{n:"Lavanda",bg:["#f3e8ff"],fg:"#3b1f5e",ac:"#9333ea",f:"Georgia, serif",d:"frame"},
+{n:"Corallo",bg:["#fff1ec"],fg:"#4a1f14",ac:"#ff5a3c",f:"'Trebuchet MS', sans-serif",d:"stripe"},
+{n:"Foresta",bg:["#10261b","#1d4030"],fg:"#e8f5ec",ac:"#8bd17c",f:"Georgia, serif",d:"lines"},
+{n:"Oro e nero",bg:["#0a0a0a"],fg:"#f5f0e1",ac:"#d4af37",f:"Georgia, serif",d:"frame"},
+{n:"Ghiaccio",bg:["#e8f4fb","#d6ebf7"],fg:"#12354d",ac:"#2a9df4",f:"Verdana, Geneva, sans-serif",d:"circle"},
+{n:"Caffè",bg:["#3b2a20","#5a4030"],fg:"#f6e9dc",ac:"#e0a458",f:"Georgia, serif",d:"stripe"},
+{n:"Cyberpunk",bg:["#1a0033","#33004d"],fg:"#fff",ac:"#ff2bd6",f:"'Courier New', monospace",d:"bar"},
+{n:"Giornale",bg:["#f1efe8"],fg:"#161616",ac:"#b00020",f:"Georgia, serif",d:"lines"},
+{n:"Menta",bg:["#e0f7f1"],fg:"#0b3d33",ac:"#14b8a6",f:"Helvetica, Arial, sans-serif",d:"stripe"},
+{n:"Rosso",bg:["#8b0000","#c1121f"],fg:"#fff",ac:"#ffd6a5",f:"Helvetica, Arial, sans-serif",d:"circle"},
+{n:"Cielo",bg:["#87ceeb","#e0f4ff"],fg:"#0b2a4a",ac:"#ff9f1c",f:"'Trebuchet MS', sans-serif",d:"circle"},
+{n:"Grafite",bg:["#2b2d31"],fg:"#f2f3f5",ac:"#5865f2",f:"Verdana, Geneva, sans-serif",d:"bar"},
+{n:"Sabbia",bg:["#f5e6ca"],fg:"#4a3520",ac:"#c97b3d",f:"Verdana, Geneva, sans-serif",d:"frame"}];
+const LENS={corto:{fs:40,lh:50,max:3,p:"2-3 punti molto brevi (max 6 parole ciascuno)"},medio:{fs:31,lh:42,max:4,p:"3-4 punti brevi (max 12 parole ciascuno)"},alto:{fs:23,lh:31,max:4,p:"esattamente 4 punti dettagliati, frasi complete (12-18 parole ciascuno)"}};
+const PURP={esame:"Esame o interrogazione: struttura chiara e scolastica (introduzione, definizioni, concetti chiave, esempi, riepilogo finale), linguaggio preciso, punti facili da ricordare e ripetere a voce.",lavoro:"Presentazione di lavoro: tono professionale e concreto, obiettivi, dati, conclusione con prossimi passi.",lezione:"Lezione per studenti: tono semplice e didattico, termini spiegati, esempi.",pitch:"Pitch o vendita: tono persuasivo, problema, soluzione, vantaggi, chiamata all'azione finale.",evento:"Evento o presentazione personale/creativa: tono leggero e coinvolgente, stile narrativo."};
+let L=LENS.medio,ti=0,slides=[],photos=[],imgEls=[];
+const $=id=>document.getElementById(id);
+
+function wrap(c,t,x,y,w,lh,max){const ws=String(t).split(" ");let l="",n=0;for(const w1 of ws){const tt=l?l+" "+w1:w1;if(c.measureText(tt).width>w&&l){c.fillText(l,x,y+n*lh);n++;l=w1}else l=tt}c.fillText(l,x,y+n*lh);return y+(n+1)*lh}
+function cover(c,im,x,y,w,h,r){c.save();c.beginPath();c.roundRect(x,y,w,h,r);c.clip();const s=Math.max(w/im.width,h/im.height),dw=im.width*s,dh=im.height*s;c.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh);c.restore()}
+function draw(c,s,th,k){
+ const g=th.bg.length>1?(()=>{const q=c.createLinearGradient(0,0,W,H);q.addColorStop(0,th.bg[0]);q.addColorStop(1,th.bg[1]);return q})():th.bg[0];
+ c.fillStyle=g;c.fillRect(0,0,W,H);c.fillStyle=th.ac;
+ if(th.d=="circle"){c.globalAlpha=.18;c.beginPath();c.arc(W-60,60,230,0,7);c.fill();c.beginPath();c.arc(80,H+20,170,0,7);c.fill();c.globalAlpha=1}
+ if(th.d=="bar")c.fillRect(0,0,22,H);
+ if(th.d=="frame"){c.strokeStyle=th.ac;c.lineWidth=6;c.strokeRect(36,36,W-72,H-72)}
+ if(th.d=="stripe")c.fillRect(0,H-26,W,26);
+ if(th.d=="lines"){c.fillRect(70,70,120,6);c.fillRect(70,H-76,W-140,2)}
+ const im=s.image!=null&&imgEls[s.image]?imgEls[s.image]:s.art||null,big=s.layout=="title"||s.layout=="closing";
+ c.textBaseline="alphabetic";c.fillStyle=th.fg;
+ if(big){const tw=im?640:W-240;c.font=`bold ${im?64:78}px ${th.f}`;let y=wrap(c,s.title,100,im?250:270,tw,im?76:92);
+  c.fillStyle=th.ac;c.fillRect(100,y-4,110,7);c.fillStyle=th.fg;c.globalAlpha=.85;c.font=`34px ${th.f}`;
+  (s.bullets||[]).slice(0,2).forEach(b=>{y=wrap(c,b,100,y+50,tw,44)});c.globalAlpha=1;
+  if(im)cover(c,im,780,90,420,540,28);return}
+ const tw=im?640:W-200;c.font=`bold 52px ${th.f}`;let y=wrap(c,s.title,100,130,W-200,62);
+ c.fillStyle=th.ac;c.fillRect(100,y-14,90,6);c.fillStyle=th.fg;c.font=`${L.fs}px ${th.f}`;y+=40;
+ (s.bullets||[]).slice(0,L.max).forEach(b=>{c.fillStyle=th.ac;c.beginPath();c.arc(112,y-L.fs*.35,7,0,7);c.fill();c.fillStyle=th.fg;y=wrap(c,b,140,y,tw-40,L.lh)+14});
+ if(im)cover(c,im,800,200,380,440,24);
+ c.globalAlpha=.5;c.font=`20px ${th.f}`;c.textAlign="right";c.fillText(k+" / "+slides.length,W-60,H-40);c.textAlign="left";c.globalAlpha=1}
+
+// Stili
+THEMES.forEach((t,i)=>{const b=document.createElement("button");b.className="st"+(i?"":" on");const cv=document.createElement("canvas");cv.width=W/4;cv.height=H/4;
+ const c=cv.getContext("2d");c.scale(.25,.25);draw(c,{title:"Titolo",layout:"title",bullets:["Sottotitolo"]},t,1);
+ b.append(cv);const sp=document.createElement("span");sp.textContent=t.n;b.append(sp);
+ b.onclick=()=>{ti=i;document.querySelectorAll(".st").forEach(x=>x.classList.remove("on"));b.classList.add("on");if(slides.length)render()};$("styles").append(b)});
+$("n").oninput=e=>$("nv").textContent=e.target.value;
+
+// Foto
+function shrink(file){return new Promise(r=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const s=Math.min(1,1024/Math.max(im.width,im.height)),cv=document.createElement("canvas");cv.width=im.width*s;cv.height=im.height*s;cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);
+ cv.toBlob(bl=>r({blob:bl,url:cv.toDataURL("image/jpeg",.8),el:cv}),"image/jpeg",.8);URL.revokeObjectURL(u)};im.src=u})}
+$("f").onchange=async e=>{for(const f of [...e.target.files].slice(0,8-photos.length))photos.push(await shrink(f));e.target.value="";thumbs()};
+function thumbs(){$("th").innerHTML="";photos.forEach((p,i)=>{const d=document.createElement("div"),im=new Image();im.src=p.url;const x=document.createElement("button");x.textContent="×";x.onclick=()=>{photos.splice(i,1);thumbs()};d.append(im,x);$("th").append(d)})}
+
+// Generazione
+$("go").onclick=async()=>{
+ const desc=$("desc").value.trim();if(!desc){$("msg").textContent="Scrivi prima una descrizione.";return}
+ const n=+$("n").value;L=LENS[$("len").value];$("go").disabled=true;$("msg").textContent="Claude sta scrivendo le slide…";
+ try{
+  const remote={json:async(p,o)=>{const rs=await fetch("/.netlify/functions/generate",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:p,images:o&&o.images?photos.map(x=>x.url):[]})});let j={};try{j=await rs.json()}catch(e){}if(!rs.ok)throw new Error(j.error||"Errore del server ("+rs.status+")");return JSON.parse(j.text.replace(/```json|```/g,"").trim())}};
+  const sample=window.claude?await claude.use("sample"):remote;if(!sample){$("msg").textContent="Funzione Claude non disponibile qui.";return}
+  const wantArt=$("art").checked,T=THEMES[ti];const lim=sample.limits?await sample.limits():{images:true};const useImg=photos.length&&lim.images;
+  const p=`Crea una presentazione di esattamente ${n} slide in italiano su: """${desc}"""
+Rispondi SOLO con JSON: {"slides":[{"layout":"title|content|closing","title":"...","bullets":["..."],"image":null}]}
+Regole: la prima slide è "title" (bullets: un sottotitolo), l'ultima "closing" (bullets: una frase finale o contatti), le altre "content" con ${L.p}, titoli max 8 parole.
+Scopo della presentazione: ${PURP[$("purpose").value]}`+(wantArt?`
+Per ogni slide con "image": null aggiungi anche il campo "svg": un'illustrazione vettoriale stilizzata e pertinente al contenuto della slide, come SVG completo con viewBox="0 0 400 460", fondo pieno (rect) colore ${T.bg[0]}, solo forme (rect, circle, ellipse, path, polygon, g), nessun testo, nessuna immagine esterna, max 1500 caratteri, usando questi colori: ${T.fg}, ${T.ac} e sfumature.`:"")
+  +(useImg?`\nSono allegate ${photos.length} foto numerate da 0 in ordine. Osservale e assegna ogni foto alla slide dove è più pertinente mettendo il suo numero in "image" (ogni foto al massimo una volta, le altre slide null). Se una foto non c'entra con nessuna slide, assegnala comunque alla slide più vicina.`:`\nImposta sempre "image": null.`);
+  const r=await sample.json(p,useImg?{images:photos.map(x=>x.blob),modelTier:"complex"}:{modelTier:"default"});
+  slides=(r.slides||[]).slice(0,n);imgEls=photos.map(x=>x.el);await loadArt();render();$("msg").textContent="";
+ }catch(e){$("msg").textContent="Errore: "+(e.message||e.code||e)}finally{$("go").disabled=false}};
+
+async function loadArt(){await Promise.all(slides.map(s=>new Promise(res=>{s.art=null;if(s.image!=null||!s.svg)return res();try{const d=new DOMParser().parseFromString(s.svg,"image/svg+xml"),r=d.documentElement;if(r.nodeName!="svg"||d.querySelector("parsererror"))return res();r.querySelectorAll("script,foreignObject,image,use,a").forEach(e=>e.remove());r.querySelectorAll("*").forEach(e=>[...e.attributes].forEach(a=>{if(/^on/i.test(a.name)||/href/i.test(a.name))e.removeAttribute(a.name)}));r.setAttribute("xmlns","http://www.w3.org/2000/svg");r.setAttribute("width",400);r.setAttribute("height",460);const im=new Image();im.onload=()=>{s.art=im;res()};im.onerror=()=>res();im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(r))}catch(e){res()}})))}
+function render(){const g=$("grid");g.innerHTML="";slides.forEach((s,i)=>{const cv=document.createElement("canvas");cv.width=W;cv.height=H;draw(cv.getContext("2d"),s,THEMES[ti],i+1);g.append(cv)});
+ $("pv").classList.remove("hide");$("pdf").classList.remove("hide")}
+
+$("pdf").onclick=async()=>{
+ try{const dl=window.claude?await claude.use("downloads"):null;
+  const {jsPDF}=window.jspdf,pdf=new jsPDF({orientation:"landscape",unit:"px",format:[W,H],hotfixes:["px_scaling"]});
+  [...$("grid").children].forEach((cv,i)=>{if(i)pdf.addPage([W,H],"landscape");pdf.addImage(cv.toDataURL("image/jpeg",.92),"JPEG",0,0,W,H)});
+  const bl=pdf.output("blob");if(dl)await dl.save({filename:"presentazione.pdf",data:bl});else{const a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download="presentazione.pdf";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+ }catch(e){$("msg").textContent="Download non riuscito: "+(e.message||e.code||e)}};
+</script>
+</body>
+</html>
